@@ -36,7 +36,7 @@ Evaluated at the pre-specified probe depth (`round(2L/3)`: layer 19/28 for 7B, l
 | | MLP (`S3`) | 0.823 ± 0.012 | 0.803 ± 0.087 | 0.645 ± 0.012 | 0.115 | 0.071 | 0.255 | W (10/10) |
 
 ### Headline Takeaways
-1. **Scaling to 72B does not fix OOD metacognitive failure:** Across all 40 full-protocol runs (4 models × 10 splits), no internal probe ever achieves canonical `P` status (`AUROC >= 0.70` and `ECE <= 0.10` across ID and OOD); SciQ OOD AUROC peaks at `0.651` with `ECE >= 0.239`.
+1. **Scaling to 72B does not fix OOD metacognitive failure:** Across all 80 trained probe-by-split evaluations (4 models × 2 probes × 10 splits), no internal probe ever achieves canonical `P` status (`AUROC >= 0.70` and `ECE <= 0.10` across ID and both OOD sets); SciQ OOD AUROC peaks at `0.651` with `ECE >= 0.239`.
 2. **Post-training (Base → Instruct) reshapes surface vs. internal evidence in opposite directions:** Instruction-tuning boosts untrained surface likelihood discrimination (`72B` TriviaQA `0.681 → 0.858`, Arith `0.745 → 0.998`, SciQ `0.655 → 0.728`) while worsening calibration (SciQ ECE `0.099 → 0.294`), and *degrades* internal linear probe OOD transfer (`72B` Arith AUROC drops from `0.794 ± 0.109` in Base to `0.537 ± 0.205` in Instruct).
 3. **Split instability persists at 72B:** Changing only the random TriviaQA train/test split swings `72B-Instruct` linear-probe Arithmetic AUROC from `0.269` to `0.827`.
 4. **4-layer depth sweep (`25%`, `50%`, `67%`, `100%`) rules out a layer-choice artifact:** No depth achieves SciQ AUROC above `0.646` or ECE below `0.263`.
