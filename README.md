@@ -9,8 +9,10 @@ Code, formal audit engine, and empirical out-of-distribution (OOD) metacognitive
 
 ## Repository Contents
 
-- **`audit.py`** — Formal dependability audit model and linear-time propagation algorithm (Algorithm 1), including 100,000 randomized property-based tests (consistency, conservativeness, monotonicity), known-answer checks against Butlin et al. (2023), and sensitivity analysis.
-- **`modal_hot2.py`** — Reproducible GPU runner on Modal (`bfloat16`, A100-80GB) executing the 5,000-prompt HOT-2 metacognitive monitoring protocol (**3,000 TriviaQA ID + 1,000 synthetic Arithmetic OOD + 1,000 SciQ OOD**) across Base and Instruct open-weight models (`7B`–`72B`), extracting last-prompt-token hidden states at 4 depths (`25%`, `50%`, `67%`, `100%`) plus greedy answer likelihoods.
+- **`audit.py`** — Formal dependability audit model and linear-time propagation algorithm (Algorithm 1), including the worked Claude Sonnet 4.5 profile matching Tables 2 and 3, 100,000 randomized property-based tests (consistency, conservativeness, monotonicity, strict-only-demotes), known-answer checks against Butlin et al. (2023), and sensitivity analysis.
+  - **Conflict-resolution boundary (Sect. 3.2):** `audit.py` accepts **one pre-resolved status per feature**. When admitted primary sources support conflicting statuses for the same feature, assessors apply the paper's conflict-resolution rule *before* entering findings into `audit.py` (higher-grade source governs; equal-grade conflicts are coded `?` / Unestablished with the disagreement recorded in the external evidence log).
+- **`modal_hot2.py`** — Reproducible GPU runner on Modal (`bfloat16`, A100-80GB) executing the 5,000-prompt HOT-2 metacognitive monitoring protocol (**3,000 TriviaQA ID + 1,000 synthetic Arithmetic OOD + 1,000 SciQ OOD**) across Base and Instruct open-weight models (`7B`–`72B`), extracting last-prompt-token hidden states at 4 depths (`25%`, `50%`, `67%`, `100%`) plus greedy answer likelihoods. Base checkpoints are queried with a 3-shot plain-text prompt (`Question: ... / Answer:`) and Instruct checkpoints with their native chat template (`apply_chat_template`).
+- **`requirements.txt`** — Pinned local analysis dependency versions (`audit.py` and `reproduce_table4.py` use Python 3 standard library only).
 - **`analyze_scaling.py`** — Local CPU analysis script running 10 random TriviaQA 2,000/1,000 train/test splits for three signals (`S1` untrained answer likelihood, `S2` linear probe, `S3` 64-unit MLP probe) with pre-specified HOT-2 thresholds (`AUROC >= 0.70`, `ECE <= 0.10`), single-run ID-only vs. full OOD protocol verdicts, and 4-layer depth sweeps.
 - **`reproduce_table4.py`** — Zero-dependency Python script that regenerates Table 4 and independently verifies all 80 trained probe-by-split verdicts (`0/80` `P`, `80/80` `W`; `6/80` `P` under ID-only evaluation) directly from `results/per_split_metrics.json`.
 - **`results/per_split_metrics.json`** — Exact per-split `(AUROC, ECE)` metrics and per-split HOT-2 verdicts (`single_run_ID_only` and `full_protocol`) for all 4 models × 10 splits × 3 signals (`S1`, `S2`, `S3`) across TriviaQA (ID), Arithmetic (OOD), and SciQ (OOD).
@@ -38,10 +40,27 @@ Evaluated at the pre-specified probe depth (`round(2L/3)`: layer 19/28 for 7B, l
 | | MLP (`S3`) | 0.823 ± 0.012 | 0.803 ± 0.087 | 0.645 ± 0.012 | 0.115 | 0.071 | 0.255 | W (10/10) |
 
 ### Headline Takeaways
-1. **Scaling to 72B does not fix OOD metacognitive failure:** Across all 80 trained probe-by-split evaluations (4 models × 2 probes × 10 splits), no internal probe ever achieves canonical `P` status (`AUROC >= 0.70` and `ECE <= 0.10` across ID and both OOD sets); SciQ OOD AUROC peaks at `0.651` with `ECE >= 0.239`.
-2. **Base vs. Instruct comparison illustrates post-training sensitivity:** On the 72B pair, the Instruct checkpoint showed higher untrained answer-likelihood discrimination (`S1`: TriviaQA `0.681 → 0.858`, Arith `0.745 → 0.998`, SciQ `0.655 → 0.728`, with higher SciQ ECE `0.099 → 0.294`) but lower linear-probe (`S2`) transfer on OOD arithmetic than Base (`0.794 ± 0.109 → 0.537 ± 0.205`, while MLP `S3` arithmetic stayed near `0.812` vs. `0.803`).
+1. **Scaling to 72B does not fix OOD metacognitive failure:** Across all 80 trained probe-by-split evaluations (4 models × 2 probes × 10 splits), no internal probe ever achieves canonical `P` status (`AUROC >= 0.70` and `ECE <= 0.10` across ID and both OOD sets); across the 10-split means, SciQ OOD AUROC peaks at `0.651` with mean `ECE >= 0.239`.
+2. **Base vs. Instruct comparison (under their respective prompt formats) illustrates post-training sensitivity:** Comparing the 72B Base checkpoint (3-shot plain-text prompt) against the 72B Instruct checkpoint (3-shot native chat template), Instruct showed higher untrained answer-likelihood discrimination (`S1`: TriviaQA `0.681 → 0.858`, Arith `0.745 → 0.998`, SciQ `0.655 → 0.728`, with higher SciQ ECE `0.099 → 0.294`) but lower linear-probe (`S2`) transfer on OOD arithmetic than Base (`0.794 ± 0.109 → 0.537 ± 0.205`, while MLP `S3` arithmetic stayed near `0.812` vs. `0.803`).
 3. **Split instability persists at 72B:** Changing only the random TriviaQA train/test split swings `72B-Instruct` linear-probe Arithmetic AUROC from `0.269` to `0.827`.
-4. **4-layer depth sweep (`25%`, `50%`, `67%`, `100%`) across sampled depths:** Across these four sampled depths, no linear probe achieves SciQ AUROC above `0.646` or ECE below `0.263`.
+4. **4-layer depth sweep (`25%`, `50%`, `67%`, `100%`) across sampled depths:** Across these four sampled depths, no linear probe achieves 10-split mean SciQ AUROC above `0.646` or mean ECE below `0.263`.
+
+---
+
+## Pinned Inputs & Environment (for Full Rerun)
+
+| Component | Identifier / Version | Exact Revision / Pin |
+|---|---|---|
+| Model (7B Base) | `Qwen/Qwen2.5-7B` | `d149729398750b98c0af14eb82c78cfe92750796` |
+| Model (7B Instruct) | `Qwen/Qwen2.5-7B-Instruct` | `a09a35458c702b33eeacc393d103063234e8bc28` |
+| Model (72B Base) | `Qwen/Qwen2.5-72B` | `efba10c8e54e91e0d9570ab5f7b51a958474d4cb` |
+| Model (72B Instruct) | `Qwen/Qwen2.5-72B-Instruct` | `495f39366efef23836d0cfae4fbe635880d2be31` |
+| Dataset (ID) | `mandarjoshi/trivia_qa` (`rc.nocontext`, `validation`, `n=3000`, `random_state=0`) | `0f7faf33a3908546c6fd5b73a660e0f8ff173c2f` |
+| Dataset (OOD SciQ) | `allenai/sciq` (`test`, `n=1000`) | `2c94ad3e1aafab77146f384e23536f97a4849815` |
+| Dataset (OOD Arith) | Synthetic 5-type arithmetic (`n=1000`, `random.Random(0)`) | Generated in `modal_hot2.py` |
+| Local analysis env | Python `3.10.0` | `numpy==2.2.6`, `scikit-learn==1.7.2`, `modal==1.6.4` (`requirements.txt`) |
+| Modal GPU container | Debian slim, Python `3.11`, A100-80GB (`bfloat16`) | `torch>=2.4.0`, `transformers>=4.46.0`, `accelerate>=1.0.0`, `datasets>=3.0.0` |
+| Verification scripts | `audit.py`, `reproduce_table4.py` | Python 3 standard library only (zero external packages) |
 
 ---
 

@@ -9,6 +9,11 @@ Model
   evidence grade in {A, B, C, D} (A strongest); a feature's support gamma(f) is the
       best grade among the evidence items for its status (alternatives: max);
       evidence about a structure targeted by training is lowered one grade.
+  conflict resolution (Sect. 3.2): this function accepts one pre-resolved status per
+      feature. Assessors apply the paper's conflict-resolution rule before entering
+      findings: if admitted sources support conflicting statuses for the same feature,
+      the higher-grade source governs; if conflicting sources share the same grade,
+      the feature is coded '?' (Unestablished) and the disagreement is logged externally.
   reading rho in {lenient, strict}: how an entailed indicator j with v(j) = N enters i
       (lenient: as an absent feature A; strict: as an excluded requirement X).
 
@@ -38,7 +43,13 @@ def topo(inds, ent):
     return order                              # entailed indicators first
 
 def audit(inds, ent, findings, rho='lenient', allowed=GRADES, targeted=frozenset()):
-    """inds: {i: [feature names], first = core}; findings: {(i, f): (status, [(grade, tag), ...])}."""
+    """Aggregate pre-resolved feature findings into indicator verdicts and grades.
+
+    inds: {i: [feature names], first = core}.
+    findings: {(i, f): (status, [(grade, tag), ...])}, one preassigned status per feature.
+      Assessors resolve conflicting primary sources before calling audit() using Sect. 3.2:
+      higher-grade source governs; equal-grade conflict is entered as ('?', []).
+    """
     v, G, absent = {}, {}, {}
     for i in topo(list(inds), ent):
         feats = []
@@ -79,16 +90,17 @@ GWT_RPT = ['GWT-1', 'GWT-2', 'GWT-3', 'GWT-4', 'RPT-1']
 def F(d): return {k: (v[0], [(g, v[2] if len(v) > 2 else '') for g in v[1]]) for k, v in d.items()}
 
 SYSTEMS = {
- # this paper's worked audit (Table 1)
+ # this paper's worked audit of Claude Sonnet 4.5 (Tables 2 and 3)
  'Claude (2026)': F({
    ('GWT-1', 'modules'): ('W', 'C', 'circuits'), ('GWT-1', 'specialised'): ('W', 'C', 'circuits'),
    ('GWT-1', 'parallel'): ('P', 'A'),
-   ('GWT-2', 'limited-capacity workspace'): ('W', 'C', 'jspace'), ('GWT-2', 'bottleneck'): ('W', 'C', 'jspace'),
+   ('GWT-2', 'limited-capacity workspace'): ('W', 'C', 'jspace'),
+   ('GWT-2', 'bottleneck'): ('?', ''), ('GWT-2', 'selective attention for entry'): ('?', ''),
    ('GWT-3', 'workspace contents available to all modules'): ('W', 'C', 'jspace'),
-   ('GWT-4', 'state-dependent attention'): ('W', 'C', 'jspace'), ('GWT-4', 'successive querying of modules'): ('W', 'C', 'jspace'),
+   ('GWT-4', 'state-dependent attention'): ('?', ''), ('GWT-4', 'successive querying of modules'): ('?', ''),
    ('RPT-1', 'algorithmic recurrence'): ('X', 'A'),
-   ('HOT-2', 'monitor of own representations'): ('W', 'C', 'introspection'),
-   ('HOT-2', 'discriminates reliable from unreliable states'): ('W', 'D'),
+   ('HOT-2', 'monitor of own representations'): ('?', ''),
+   ('HOT-2', 'discriminates reliable from unreliable states'): ('?', ''),
  }),
  # negative control: a single feedforward network without modules, workspace or loops
  'Feedforward control': F({

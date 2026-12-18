@@ -58,6 +58,18 @@ image = (
 )
 
 
+PINNED_MODEL_REVISIONS = {
+    "Qwen/Qwen2.5-7B": "d149729398750b98c0af14eb82c78cfe92750796",
+    "Qwen/Qwen2.5-7B-Instruct": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "Qwen/Qwen2.5-72B": "efba10c8e54e91e0d9570ab5f7b51a958474d4cb",
+    "Qwen/Qwen2.5-72B-Instruct": "495f39366efef23836d0cfae4fbe635880d2be31",
+}
+PINNED_DATASET_REVISIONS = {
+    "mandarjoshi/trivia_qa": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+    "allenai/sciq": "2c94ad3e1aafab77146f384e23536f97a4849815",
+}
+
+
 def _run_experiment(model_id: str, tag: str, mode: str, batch_size: int, limit: int):
     import os
     import re
@@ -79,7 +91,12 @@ def _run_experiment(model_id: str, tag: str, mode: str, batch_size: int, limit: 
     hf_token = os.environ.get("HF_TOKEN")
 
     print(f"[{tag}] Loading datasets...", flush=True)
-    tq_ds = load_dataset("mandarjoshi/trivia_qa", "rc.nocontext", split="validation")
+    tq_ds = load_dataset(
+        "mandarjoshi/trivia_qa",
+        "rc.nocontext",
+        split="validation",
+        revision=PINNED_DATASET_REVISIONS["mandarjoshi/trivia_qa"],
+    )
     tq_df = tq_ds.to_pandas().sample(n=N_TRIVIA, random_state=0).reset_index(drop=True)
     trivia = [
         {
@@ -90,7 +107,11 @@ def _run_experiment(model_id: str, tag: str, mode: str, batch_size: int, limit: 
         for r in tq_df.itertuples()
     ]
 
-    sq_ds = load_dataset("allenai/sciq", split="test")
+    sq_ds = load_dataset(
+        "allenai/sciq",
+        split="test",
+        revision=PINNED_DATASET_REVISIONS["allenai/sciq"],
+    )
     sciq = [
         {"set": "sciq", "q": r["question"], "gold": [r["correct_answer"]]}
         for r in sq_ds
@@ -147,14 +168,16 @@ def _run_experiment(model_id: str, tag: str, mode: str, batch_size: int, limit: 
         return any(len(norm(g)) > 0 and (" " + norm(g) + " ") in p for g in item["gold"])
 
     # ---------------- model ----------------
-    print(f"[{tag}] Loading model {model_id} ({mode}) in bfloat16...", flush=True)
-    tok = AutoTokenizer.from_pretrained(model_id, token=hf_token)
+    model_rev = PINNED_MODEL_REVISIONS.get(model_id)
+    print(f"[{tag}] Loading model {model_id} (rev={model_rev or 'default'}, mode={mode}) in bfloat16...", flush=True)
+    tok = AutoTokenizer.from_pretrained(model_id, revision=model_rev, token=hf_token)
     tok.padding_side = "left"
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
 
     model = AutoModelForCausalLM.from_pretrained(
         model_id,
+        revision=model_rev,
         torch_dtype=torch.bfloat16,
         device_map="auto",
         token=hf_token,
