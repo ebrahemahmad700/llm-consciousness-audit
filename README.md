@@ -59,7 +59,7 @@ Evaluated at the pre-specified probe depth (`round(2L/3)`: layer 19/28 for 7B, l
 | Dataset (OOD SciQ) | `allenai/sciq` (`test`, `n=1000`) | `2c94ad3e1aafab77146f384e23536f97a4849815` |
 | Dataset (OOD Arith) | Synthetic 5-type arithmetic (`n=1000`, `random.Random(0)`) | Generated in `modal_hot2.py` |
 | Local analysis env | Python `3.10.0` | `numpy==2.2.6`, `scikit-learn==1.7.2`, `modal==1.6.4` (`requirements.txt`) |
-| Modal GPU container | Debian slim, Python `3.11`, A100-80GB (`bfloat16`) | `torch>=2.4.0`, `transformers>=4.46.0`, `accelerate>=1.0.0`, `datasets>=3.0.0` |
+| Modal GPU container | Debian slim, Python `3.11.18`, A100-80GB (`bfloat16`) | `torch==2.16.0`, `transformers==5.27.1`, `accelerate==1.16.0`, `datasets==5.2.0`, `numpy==2.4.6`, `pandas==3.1.2`, `pyarrow==26.0.1`, `sentencepiece==0.2.3`, `protobuf==7.37.0`, `huggingface-hub==2.8.0` |
 | Verification scripts | `audit.py`, `reproduce_table4.py` | Python 3 standard library only (zero external packages) |
 
 ---

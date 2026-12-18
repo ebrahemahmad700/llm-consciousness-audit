@@ -36,18 +36,18 @@ app = modal.App("hot2-scaling-experiment")
 vol = modal.Volume.from_name("hot2-scaling-vol", create_if_missing=True)
 
 image = (
-    modal.Image.debian_slim(python_version="3.11")
+    modal.Image.debian_slim(python_version="3.11.18")
     .pip_install(
-        "torch>=2.4.0",
-        "transformers>=4.46.0",
-        "accelerate>=1.0.0",
-        "datasets>=3.0.0",
-        "numpy",
-        "pandas",
-        "pyarrow",
-        "sentencepiece",
-        "protobuf",
-        "huggingface_hub",
+        "torch==2.16.0",
+        "transformers==5.27.1",
+        "accelerate==1.16.0",
+        "datasets==5.2.0",
+        "numpy==2.4.6",
+        "pandas==3.1.2",
+        "pyarrow==26.0.1",
+        "sentencepiece==0.2.3",
+        "protobuf==7.37.0",
+        "huggingface-hub==2.8.0",
     )
     .env(
         {
