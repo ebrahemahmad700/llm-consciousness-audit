@@ -1,0 +1,7 @@
+*.npz
+*.jsonl
+__pycache__/
+*.pyc
+.env
+.venv/
+.DS_Store
